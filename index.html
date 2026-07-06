@@ -645,7 +645,7 @@
                     statusText.textContent = 'Connected to backend';
                     statusDot.className = 'status-dot connected';
                     await updateAllData();
-                    showNotification('✅ Connected to backend server', 'success');
+                    showNotification('Connected to backend server', 'success');
                 } else {
                     throw new Error('Backend not responding');
                 }
@@ -707,6 +707,39 @@
             return div.innerHTML;
         }
 
+        const SIGNAL_THRESHOLDS = {
+            EXCELLENT: -60,
+            GOOD: -70,
+            FAIR: -80
+        };
+
+        function getSignalStrengthLabel(dbm) {
+            if (dbm >= SIGNAL_THRESHOLDS.EXCELLENT) return 'Excellent';
+            if (dbm >= SIGNAL_THRESHOLDS.GOOD) return 'Good';
+            if (dbm >= SIGNAL_THRESHOLDS.FAIR) return 'Fair';
+            return 'Poor';
+        }
+
+        function renderSignalBars(dbm) {
+            const label = getSignalStrengthLabel(dbm);
+            let activeBars = 0;
+            if (label === 'Excellent') activeBars = 4;
+            else if (label === 'Good') activeBars = 3;
+            else if (label === 'Fair') activeBars = 2;
+            else activeBars = 1;
+
+            return `
+                <div class="signal-strength" role="img" aria-label="Signal strength: ${label} (${dbm} dBm)">
+                    <div class="signal-bars" aria-hidden="true">
+                        ${[1, 2, 3, 4].map(i => `
+                            <div class="signal-bar" style="height: ${i * 4}px; opacity: ${i <= activeBars ? 1 : 0.2}"></div>
+                        `).join('')}
+                    </div>
+                    <span style="font-size: 11px; color: #00ff9d;">${label}</span>
+                </div>
+            `;
+        }
+
         function renderNetworks() {
             if (state.networks.length === 0) {
                 networkList.innerHTML = '<p style="text-align: center; padding: 20px; color: #aaa;">No networks detected.</p>';
@@ -722,6 +755,7 @@
                         <span>BSSID: ${escapeHTML(n.bssid)}</span>
                         <span>Signal: ${n.signal} dBm</span>
                     </div>
+                    ${renderSignalBars(n.signal)}
                 </div>
             `).join('');
         }
@@ -817,9 +851,26 @@
         }
 
         function showNotification(message, type = 'info') {
-            notification.textContent = message;
-            notification.style.borderColor = type === 'success' ? '#00ff9d' : '#e74c3c';
+            const icons = {
+                success: '✅',
+                error: '❌',
+                info: 'ℹ️'
+            };
+
+            notification.innerHTML = '';
+            const iconSpan = document.createElement('span');
+            iconSpan.textContent = icons[type] || icons.info;
+            iconSpan.style.marginRight = '10px';
+            iconSpan.setAttribute('aria-hidden', 'true');
+
+            const textNode = document.createTextNode(message);
+
+            notification.appendChild(iconSpan);
+            notification.appendChild(textNode);
+
+            notification.style.borderColor = type === 'success' ? '#00ff9d' : (type === 'error' ? '#e74c3c' : '#3498db');
             notification.style.display = 'block';
+
             setTimeout(() => {
                 notification.style.display = 'none';
             }, 3000);
