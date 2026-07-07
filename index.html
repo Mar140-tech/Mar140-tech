@@ -701,6 +701,47 @@
             }
         }
 
+        const SIGNAL_THRESHOLDS = {
+            EXCELLENT: -60,
+            GOOD: -70,
+            FAIR: -80,
+            POOR: -90
+        };
+
+        function getSignalStrengthLabel(dbm) {
+            if (dbm >= SIGNAL_THRESHOLDS.EXCELLENT) return 'Excellent';
+            if (dbm >= SIGNAL_THRESHOLDS.GOOD) return 'Good';
+            if (dbm >= SIGNAL_THRESHOLDS.FAIR) return 'Fair';
+            return 'Poor';
+        }
+
+        function renderSignalBars(dbm) {
+            const label = getSignalStrengthLabel(dbm);
+            let bars = 0;
+            if (dbm >= SIGNAL_THRESHOLDS.EXCELLENT) bars = 4;
+            else if (dbm >= SIGNAL_THRESHOLDS.GOOD) bars = 3;
+            else if (dbm >= SIGNAL_THRESHOLDS.FAIR) bars = 2;
+            else if (dbm >= SIGNAL_THRESHOLDS.POOR) bars = 1;
+
+            let barsHtml = '';
+            for (let i = 1; i <= 4; i++) {
+                const opacity = i <= bars ? 1 : 0.2;
+                const height = i * 4;
+                barsHtml += `<div class="signal-bar" style="height: ${height}px; opacity: ${opacity}"></div>`;
+            }
+
+            return `
+                <div class="signal-strength" role="img" aria-label="Signal strength: ${label} (${dbm} dBm)">
+                    <div class="signal-bars" aria-hidden="true">
+                        ${barsHtml}
+                    </div>
+                    <span style="font-size: 11px; color: ${bars >= 3 ? '#00ff9d' : (bars === 2 ? '#fdcb6e' : '#e74c3c')}" aria-hidden="true">
+                        ${label}
+                    </span>
+                </div>
+            `;
+        }
+
         function escapeHTML(str) {
             const div = document.createElement('div');
             div.textContent = str;
@@ -722,6 +763,7 @@
                         <span>BSSID: ${escapeHTML(n.bssid)}</span>
                         <span>Signal: ${n.signal} dBm</span>
                     </div>
+                    ${renderSignalBars(n.signal)}
                 </div>
             `).join('');
         }

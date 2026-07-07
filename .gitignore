@@ -1,2 +1,6 @@
 backend.log
 frontend.log
+__pycache__/
+.pytest_cache/
+*.pyc
+*.png
