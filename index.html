@@ -645,7 +645,7 @@
                     statusText.textContent = 'Connected to backend';
                     statusDot.className = 'status-dot connected';
                     await updateAllData();
-                    showNotification('✅ Connected to backend server', 'success');
+                    showNotification('Connected to backend server', 'success');
                 } else {
                     throw new Error('Backend not responding');
                 }
@@ -707,6 +707,14 @@
             return div.innerHTML;
         }
 
+        function renderSignalBars(dbm) {
+            let activeBars = dbm >= -60 ? 4 : dbm >= -70 ? 3 : dbm >= -80 ? 2 : dbm >= -90 ? 1 : 0;
+            const label = activeBars === 4 ? 'Excellent' : activeBars === 3 ? 'Good' : activeBars === 2 ? 'Fair' : 'Poor';
+            let bars = '';
+            for (let i = 1; i <= 4; i++) bars += `<div class="signal-bar" style="height: ${i * 4}px; opacity: ${i <= activeBars ? 1 : 0.2}" aria-hidden="true"></div>`;
+            return `<div class="signal-strength" role="img" aria-label="Signal: ${label} (${dbm} dBm)"><div class="signal-bars">${bars}</div><span style="font-size: 11px; color: ${activeBars >= 2 ? '#00ff9d' : '#e74c3c'}">${label}</span></div>`;
+        }
+
         function renderNetworks() {
             if (state.networks.length === 0) {
                 networkList.innerHTML = '<p style="text-align: center; padding: 20px; color: #aaa;">No networks detected.</p>';
@@ -714,14 +722,9 @@
             }
             networkList.innerHTML = state.networks.map(n => `
                 <div class="network-item">
-                    <div class="network-header">
-                        <span class="network-name">${escapeHTML(n.ssid)}</span>
-                        <span class="security-badge ${n.security !== 'OPEN' ? 'secure' : ''}">${escapeHTML(n.security)}</span>
-                    </div>
-                    <div class="network-details">
-                        <span>BSSID: ${escapeHTML(n.bssid)}</span>
-                        <span>Signal: ${n.signal} dBm</span>
-                    </div>
+                    <div class="network-header"><span class="network-name">${escapeHTML(n.ssid)}</span><span class="security-badge ${n.security !== 'OPEN' ? 'secure' : ''}">${escapeHTML(n.security)}</span></div>
+                    <div class="network-details"><span>BSSID: ${escapeHTML(n.bssid)}</span><span>Signal: ${n.signal} dBm</span></div>
+                    ${renderSignalBars(n.signal)}
                 </div>
             `).join('');
         }
@@ -817,12 +820,17 @@
         }
 
         function showNotification(message, type = 'info') {
-            notification.textContent = message;
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            notification.innerHTML = '';
+            const icon = document.createElement('span');
+            icon.textContent = icons[type] || icons.info;
+            icon.style.marginRight = '10px';
+            icon.setAttribute('aria-hidden', 'true');
+            notification.appendChild(icon);
+            notification.appendChild(document.createTextNode(message));
             notification.style.borderColor = type === 'success' ? '#00ff9d' : '#e74c3c';
             notification.style.display = 'block';
-            setTimeout(() => {
-                notification.style.display = 'none';
-            }, 3000);
+            setTimeout(() => { notification.style.display = 'none'; }, 3000);
         }
 
         // Initialize the app when the DOM is ready
